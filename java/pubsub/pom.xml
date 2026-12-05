@@ -50,9 +50,9 @@
 			<scope>test</scope>
 		</dependency>
 		<dependency>
-			<groupId>org.eclipse.paho</groupId>
-			<artifactId>org.eclipse.paho.client.mqttv3</artifactId>
-			<version>1.2.5</version>
+			<groupId>org.springframework.integration</groupId>
+			<artifactId>spring-integration-mqtt-client</artifactId>
+			<version>7.2.0</version>
 		</dependency>
 	</dependencies>
 
