@@ -4,10 +4,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.integration.mqtt.client.core.Mqtt5ClientManager;
 
+import com.hivemq.client.mqtt.mqtt5.Mqtt5AsyncClient;
+import com.hivemq.client.mqtt.mqtt5.Mqtt5BlockingClient;
 import com.hivemq.client.mqtt.mqtt5.Mqtt5Client;
-import com.hivemq.client.mqtt.mqtt5.message.connect.Mqtt5Connect;
 
 @Configuration
 public class MqttClient {
@@ -16,23 +16,27 @@ public class MqttClient {
     private static final int BROKER_PORT = 1883;
 
     @Bean
-    public Mqtt5ClientManager mqttClientManager() {
-        logger.info("Creating MQTT client manager for broker at {}:{}. Connecting to broker..", BROKER_HOST, BROKER_PORT);
-
-        var config = Mqtt5Client.builder()
-                .identifier("spring-boot-mqtt-client")
+    public Mqtt5Client[] mqttClientManager() {
+        logger.info("Creating MQTT client manager for broker at '{}:{}''. Connecting to broker..", BROKER_HOST,
+                BROKER_PORT);
+        Mqtt5AsyncClient subscriberClient = Mqtt5Client.builder()
+                .identifier("java-async-pubsub-mqtt-client")
                 .serverHost(BROKER_HOST)
                 .serverPort(BROKER_PORT)
-                .automaticReconnectWithDefaultConfig()
-                .build()
-                .getConfig();
-        var manager = new Mqtt5ClientManager(config);
-        manager.setMqttConnect(Mqtt5Connect.builder()
-                .cleanStart(true)
-                .keepAlive(60)
-                .build());
+                .buildAsync();
 
-        logger.info("MQTT client manager created. Connected to broker at {}:{}", BROKER_HOST, BROKER_PORT);
-        return manager;
+        Mqtt5BlockingClient publisherClient = Mqtt5Client.builder()
+                .identifier("java-sync-pubsub-mqtt-client")
+                .serverHost(BROKER_HOST)
+                .serverPort(BROKER_PORT)
+                .buildBlocking();
+
+        subscriberClient.connect()
+                .join();
+        logger.info("Connected subscriber client to broker at '{}:{}'", BROKER_HOST, BROKER_PORT);
+        publisherClient.connect();
+        logger.info("Connected publisher client to broker at '{}:{}'", BROKER_HOST, BROKER_PORT);
+
+        return new Mqtt5Client[] { subscriberClient, publisherClient };
     }
 }
